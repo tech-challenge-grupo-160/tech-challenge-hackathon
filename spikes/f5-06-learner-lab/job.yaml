@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: spike-f5-06
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: spike
+  namespace: spike-f5-06
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1500
+  template:
+    spec:
+      restartPolicy: Never
+      # Sem token do Kubernetes: o pod so precisa da LabRole, que vem do node.
+      automountServiceAccountToken: false
+      containers:
+        - name: spike
+          image: public.ecr.aws/docker/library/alpine:3.22
+          command: [sh, -c, "apk add -q --no-cache ffmpeg py3-boto3 && exec python3 -u /spike/verifica.py"]
+          env:
+            - { name: BUCKET, value: "__BUCKET__" }
+            - { name: FFMPEG, value: "1" }
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { memory: 2Gi }
+          volumeMounts:
+            - { name: codigo, mountPath: /spike }
+      volumes:
+        - name: codigo
+          configMap: { name: spike-codigo }
