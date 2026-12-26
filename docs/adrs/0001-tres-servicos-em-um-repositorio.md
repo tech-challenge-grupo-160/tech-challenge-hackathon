@@ -15,7 +15,7 @@ A carga é desigual: extrair imagens consome muita CPU, enquanto receber pedidos
 
 ## Decisão
 
-Criar três serviços em .NET 10, com Clean Architecture, no repositório `hackathon-fiapx`.
+Criar três serviços em .NET 10, com Clean Architecture, no repositório `tech-challenge-hackathon`.
 
 | Serviço | Responsabilidade | Dados de que é dono |
 |---|---|---|
