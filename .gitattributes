@@ -1,0 +1,8 @@
+* text=auto
+
+# Scripts sempre com LF: o Git for Windows converteria para CRLF e quebraria o bash.
+*.sh text eol=lf
+
+*.mp4 binary
+*.zip binary
+*.png binary
