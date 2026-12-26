@@ -10,7 +10,7 @@
 #
 # `s3` e `cluster` pedem confirmacao. O spike nao cria nem derruba o cluster.
 
-if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
+case "${BASH_VERSION:-}" in "") exec bash "$0" "$@" ;; esac
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -23,7 +23,7 @@ mkdir -p .trabalho
 # No Git Bash o Docker precisa do caminho no formato do Windows.
 caminho() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
 no_docker() { MSYS_NO_PATHCONV=1 docker "$@"; }
-confirmar() { local r; printf '%s [digite: sim] ' "$1"; read -r r; [ "$r" = sim ] || { echo "Cancelado."; exit 0; }; }
+confirmar() { local r; printf '%s [digite: sim] ' "$1"; read -r r; [[ "$r" = sim ]] || { echo "Cancelado."; exit 0; }; }
 
 conta_da_aws() {
   CONTA="$(aws sts get-caller-identity --query Account --output text | tr -d '\r')" ||
@@ -38,7 +38,7 @@ sem_conta() { sed -u "s/$CONTA/<conta>/g"; }
 terraform_bucket() { # $1 = true para o LocalStack
   terraform -chdir=terraform init -input=false >/dev/null
   local alvo saida
-  for alvo in aws_s3_bucket.direto aws_cloudformation_stack.cfn; do
+  for alvo in aws_s3_bucket_policy.direto aws_cloudformation_stack.cfn; do
     saida=".trabalho/tf-${alvo%%.*}.log"
     if terraform -chdir=terraform apply -input=false -auto-approve -no-color -lock-timeout=30s \
          -var "prefixo=$PREFIXO" -var "local=$1" -target "$alvo" >"$saida" 2>&1; then
@@ -124,7 +124,7 @@ cmd_limpar() {
   done
   rm -f terraform/terraform.tfstate* .trabalho/kubeconfig
   aws s3api list-buckets --query "Buckets[?starts_with(Name,'$PREFIXO')].Name" --output text | grep -q "$BASE" && sobrou=1
-  if [ "$sobrou" -eq 0 ]; then echo "Nada do spike ficou na conta."; else echo "ATENCAO: algo nao foi apagado. Confira acima."; exit 1; fi
+  if [[ "$sobrou" -eq 0 ]]; then echo "Nada do spike ficou na conta."; else echo "ATENCAO: algo nao foi apagado. Confira acima."; exit 1; fi
 }
 
 case "${1:-}" in

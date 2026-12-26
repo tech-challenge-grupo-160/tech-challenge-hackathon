@@ -24,7 +24,7 @@ spec:
             - { name: BUCKET, value: "__BUCKET__" }
             - { name: FFMPEG, value: "1" }
           resources:
-            requests: { cpu: 500m, memory: 512Mi }
+            requests: { cpu: 500m, memory: 512Mi, ephemeral-storage: 3Gi }
             limits: { memory: 2Gi }
           volumeMounts:
             - { name: codigo, mountPath: /spike }

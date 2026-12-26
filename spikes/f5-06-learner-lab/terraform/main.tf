@@ -32,9 +32,27 @@ provider "aws" {
   s3_use_path_style = var.local
 }
 
-resource "aws_s3_bucket" "direto" {
+# Sem log de acesso de proposito: o bucket e vazio, dura minutos e o log exigiria
+# um segundo bucket. Nos buckets definitivos isso se decide na F5-10.
+resource "aws_s3_bucket" "direto" { # NOSONAR
   bucket        = "${var.prefixo}-tf"
   force_destroy = true
+}
+
+resource "aws_s3_bucket_policy" "direto" {
+  bucket = aws_s3_bucket.direto.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "SomenteHttps"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = "s3:*"
+      Resource  = [aws_s3_bucket.direto.arn, "${aws_s3_bucket.direto.arn}/*"]
+      Condition = { Bool = { "aws:SecureTransport" = "false" } }
+    }]
+  })
 }
 
 resource "aws_cloudformation_stack" "cfn" {

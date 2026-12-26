@@ -25,6 +25,9 @@ BUCKET = os.environ["BUCKET"]
 REGIAO = "us-east-1"
 ORIGEM = "http://localhost:3000"
 resultados = []
+# Id da conta dona do bucket, enviado em toda chamada: nome de bucket e global, e
+# sem isto os testes poderiam gravar em um bucket homonimo de outra conta.
+DONO = {}
 
 cfg = Config(signature_version="s3v4", s3={"addressing_style": "path" if LOCAL else "virtual"})
 s3 = boto3.client("s3", region_name=REGIAO, config=cfg)
@@ -73,7 +76,9 @@ def exigir(condicao, mensagem):
 
 
 def identidade():
-    arn = boto3.client("sts", region_name=REGIAO).get_caller_identity()["Arn"]
+    quem = boto3.client("sts", region_name=REGIAO).get_caller_identity()
+    DONO["ExpectedBucketOwner"] = quem["Account"]
+    arn = quem["Arn"]
     return "papel: " + arn.split(":", 5)[5].split("/")[1 if "/" in arn else 0]
 
 
@@ -82,7 +87,7 @@ def identidade():
 
 def criar_bucket():
     try:
-        s3.head_bucket(Bucket=BUCKET)
+        s3.head_bucket(Bucket=BUCKET, ExpectedBucketOwner=DONO["ExpectedBucketOwner"])
         return "ja existia"
     except ClientError as e:
         if e.response["ResponseMetadata"]["HTTPStatusCode"] != 404:
@@ -93,18 +98,18 @@ def criar_bucket():
 
 
 def bloquear_publico():
-    s3.put_public_access_block(Bucket=BUCKET, PublicAccessBlockConfiguration={
+    s3.put_public_access_block(Bucket=BUCKET, ExpectedBucketOwner=DONO["ExpectedBucketOwner"], PublicAccessBlockConfiguration={
         "BlockPublicAcls": True, "IgnorePublicAcls": True,
         "BlockPublicPolicy": True, "RestrictPublicBuckets": True})
 
 
 def expiracao():
-    s3.put_bucket_lifecycle_configuration(Bucket=BUCKET, LifecycleConfiguration={"Rules": [
+    s3.put_bucket_lifecycle_configuration(Bucket=BUCKET, ExpectedBucketOwner=DONO["ExpectedBucketOwner"], LifecycleConfiguration={"Rules": [
         {"ID": "expira", "Status": "Enabled", "Filter": {"Prefix": ""}, "Expiration": {"Days": 7}}]})
 
 
 def cors():
-    s3.put_bucket_cors(Bucket=BUCKET, CORSConfiguration={"CORSRules": [
+    s3.put_bucket_cors(Bucket=BUCKET, ExpectedBucketOwner=DONO["ExpectedBucketOwner"], CORSConfiguration={"CORSRules": [
         {"AllowedMethods": ["PUT", "GET"], "AllowedOrigins": [ORIGEM], "AllowedHeaders": ["*"]}]})
 
 
@@ -116,7 +121,8 @@ def envio_e_download():
     corpo = os.urandom(1024 * 1024)
     status, texto, _ = http(url("put_object", "teste/a.bin"), "PUT", corpo)
     exigir(status == 200, f"envio respondeu {status} {texto[:120]}")
-    tamanho = s3.head_object(Bucket=BUCKET, Key="teste/a.bin")["ContentLength"]
+    tamanho = s3.head_object(
+        Bucket=BUCKET, Key="teste/a.bin", ExpectedBucketOwner=DONO["ExpectedBucketOwner"])["ContentLength"]
     exigir(tamanho == len(corpo), f"tamanho {tamanho}")
     status, volta, _ = http(url("get_object", "teste/a.bin"))
     exigir(status == 200 and volta == corpo, f"download respondeu {status}")
@@ -201,11 +207,11 @@ def ciclo(tamanho, segundos):
             gerar_video(origem, tamanho, segundos)
             mb = os.path.getsize(origem) / 1e6
             chave = f"teste/{tamanho}.mp4"
-            s3.upload_file(origem, BUCKET, chave)
+            s3.upload_file(origem, BUCKET, chave, ExtraArgs={"ExpectedBucketOwner": DONO["ExpectedBucketOwner"]})
             os.remove(origem)
 
             t0 = time.monotonic()
-            s3.download_file(BUCKET, chave, origem)
+            s3.download_file(BUCKET, chave, origem, ExtraArgs={"ExpectedBucketOwner": DONO["ExpectedBucketOwner"]})
             t_baixar = time.monotonic() - t0
 
             os.mkdir(f"{pasta}/img")
@@ -217,7 +223,8 @@ def ciclo(tamanho, segundos):
             with zipfile.ZipFile(f"{pasta}/r.zip", "w", zipfile.ZIP_STORED) as z:
                 for i in imagens:
                     z.write(f"{pasta}/img/{i}", i)
-            s3.upload_file(f"{pasta}/r.zip", BUCKET, f"teste/{tamanho}.zip")
+            s3.upload_file(f"{pasta}/r.zip", BUCKET, f"teste/{tamanho}.zip",
+                           ExtraArgs={"ExpectedBucketOwner": DONO["ExpectedBucketOwner"]})
             t_zip = time.monotonic() - t0
             zip_mb = os.path.getsize(f"{pasta}/r.zip") / 1e6
             return (f"{segundos} s, {mb:.0f} MB: ffmpeg {t_ff:.1f} s ({cpu:.1f} s de CPU, {mem:.0f} MB de memoria); "
@@ -246,7 +253,8 @@ def paralelo(segundos):
 
 
 def main():
-    teste("Credencial", identidade)
+    if not teste("Credencial", identidade):
+        sys.exit("Sem credencial valida, nenhum outro teste faz sentido.")
     if teste("Criar bucket pela API", criar_bucket):
         teste("Bloquear acesso publico", bloquear_publico)
         teste("Expiracao de arquivos", expiracao)
