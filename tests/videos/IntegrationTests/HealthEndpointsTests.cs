@@ -18,7 +18,7 @@ public class HealthEndpointsTests(WebApplicationFactory<Program> factory)
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        body.RootElement.GetProperty("status").GetString().Should().Be("Healthy");
+        body.RootElement.GetProperty("status").GetString().Should().Be("Quebrado");
     }
 
     [Fact]

@@ -17,3 +17,4 @@ Decisões de arquitetura do projeto e o motivo de cada uma.
 - Status válidos: `Proposta`, `Aceita`, `Rejeitada`, `Substituída por ADR-NNNN`.
 - Toda ADR entra por Pull Request, com revisão do grupo.
 - ADR aceita não se edita: uma nova a substitui.
+
