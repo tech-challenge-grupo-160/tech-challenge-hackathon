@@ -1,0 +1,88 @@
+# CI de um servico (F5-09). Chamado por videos.yml, processador.yml e
+# notificacao.yml, um arquivo por servico: o pipeline do tech-challenge-pipelines
+# publica artefatos de nome fixo, e tres chamadas na mesma execucao colidiriam.
+#
+# Build, testes, quality gate e imagem ficam no pipeline reutilizavel e so rodam
+# quando o servico muda. O job Resultado roda sempre: e ele o check obrigatorio.
+# Exigir o proprio pipeline travaria todo PR que nao toca no servico.
+name: Servico
+
+on:
+  workflow_call:
+    inputs:
+      servico:
+        description: "videos, processador ou notificacao."
+        type: string
+        required: true
+      solucao:
+        type: string
+        required: true
+    secrets:
+      SONAR_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  mudancas:
+    name: Mudancas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mudou: ${{ steps.verifica.outputs.mudou }}
+    steps:
+      # No PR o checkout e o merge com a branch de destino: o primeiro pai e o
+      # destino, e a diferenca para ele e exatamente o que o PR muda.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Verificar se o servico mudou
+        id: verifica
+        env:
+          EVENTO: ${{ github.event_name }}
+          SERVICO: ${{ inputs.servico }}
+        run: |
+          mudou=true
+          if [ "$EVENTO" = "pull_request" ]; then
+            arquivos="$(git -c core.quotePath=off diff --name-only --no-renames HEAD^1 HEAD)"
+            mudou="$(bash .github/scripts/servico-mudou.sh "$SERVICO" <<< "$arquivos")"
+          fi
+          echo "mudou=$mudou" >> "$GITHUB_OUTPUT"
+          echo "$SERVICO mudou: $mudou" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  pipeline:
+    name: Pipeline
+    needs: mudancas
+    if: needs.mudancas.outputs.mudou == 'true'
+    uses: tech-challenge-grupo-160/tech-challenge-pipelines/.github/workflows/servico-dotnet.yml@v1
+    with:
+      servico: hackathon-${{ inputs.servico }}
+      solucao: ${{ inputs.solucao }}
+      imagem: hackathon-${{ inputs.servico }}
+      dockerfile: docker/${{ inputs.servico }}/Dockerfile
+      sonar_projeto: tech-challenge-grupo-160_tech-challenge-hackathon-${{ inputs.servico }}
+      sonar_exclusoes: "**/Migrations/**"
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  resultado:
+    name: Resultado
+    needs: [mudancas, pipeline]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Conferir o pipeline
+        env:
+          MUDANCAS: ${{ needs.mudancas.result }}
+          MUDOU: ${{ needs.mudancas.outputs.mudou }}
+          PIPELINE: ${{ needs.pipeline.result }}
+        run: |
+          echo "mudancas=$MUDANCAS mudou=$MUDOU pipeline=$PIPELINE"
+          case "$MUDANCAS/$MUDOU/$PIPELINE" in
+            success/true/success)  echo "Pipeline aprovado." ;;
+            success/false/skipped) echo "O PR nao muda este servico." ;;
+            *) echo "::error::O pipeline nao foi aprovado."; exit 1 ;;
+          esac

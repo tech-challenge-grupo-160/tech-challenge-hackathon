@@ -36,6 +36,12 @@ Testes, com o SDK do .NET 10:
 dotnet test Fiap.TechChallenge.Hackathon.Videos.slnx
 ```
 
+## CI
+
+Todo PR passa por build, testes e construção da imagem dos serviços que ele altera. Mudança só em documentação não dispara nada, e arquivo comum (como `Directory.Packages.props`) dispara os três.
+
+O check que vale para merge é o `Resultado` de cada serviço: `Videos / Resultado`, `Processador / Resultado` e `Notificacao / Resultado`. Ele aparece sempre, inclusive quando o serviço não mudou.
+
 ## Documentação
 
 - [Decisões de arquitetura](docs/adrs/README.md)
