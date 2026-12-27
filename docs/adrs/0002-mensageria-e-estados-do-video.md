@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposta |
+| **Status** | Aceita |
 | **Data** | 2026-12-26 |
 | **Decisores** | Grupo 160 |
 | **Tarefa** | F5-03 |
