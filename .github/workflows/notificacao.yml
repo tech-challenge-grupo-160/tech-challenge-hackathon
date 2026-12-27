@@ -1,0 +1,23 @@
+name: Notificacao
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notificacao-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  notificacao:
+    name: Notificacao
+    uses: ./.github/workflows/servico.yml
+    with:
+      servico: notificacao
+      solucao: Fiap.TechChallenge.Hackathon.Notificacao.slnx
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
