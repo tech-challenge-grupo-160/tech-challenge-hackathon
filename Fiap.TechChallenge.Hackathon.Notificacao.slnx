@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="src/notificacao/Worker/Fiap.TechChallenge.Hackathon.Notificacao.Worker.csproj" />
+  <Project Path="src/notificacao/Application/Fiap.TechChallenge.Hackathon.Notificacao.Application.csproj" />
+  <Project Path="src/notificacao/Domain/Fiap.TechChallenge.Hackathon.Notificacao.Domain.csproj" />
+  <Project Path="src/notificacao/Infrastructure/Fiap.TechChallenge.Hackathon.Notificacao.Infrastructure.csproj" />
+  <Project Path="tests/notificacao/IntegrationTests/Fiap.TechChallenge.Hackathon.Notificacao.IntegrationTests.csproj" />
+  <Project Path="tests/notificacao/UnitTests/Fiap.TechChallenge.Hackathon.Notificacao.UnitTests.csproj" />
+</Solution>
