@@ -1,0 +1,12 @@
+.git/
+.vs/
+.vscode/
+.idea/
+docs/
+spikes/
+**/bin/
+**/obj/
+**/TestResults/
+**/.env
+**/.env.*
+*.log

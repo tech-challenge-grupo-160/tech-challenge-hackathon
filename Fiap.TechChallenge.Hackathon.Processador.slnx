@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="src/processador/Worker/Fiap.TechChallenge.Hackathon.Processador.Worker.csproj" />
+  <Project Path="src/processador/Application/Fiap.TechChallenge.Hackathon.Processador.Application.csproj" />
+  <Project Path="src/processador/Domain/Fiap.TechChallenge.Hackathon.Processador.Domain.csproj" />
+  <Project Path="src/processador/Infrastructure/Fiap.TechChallenge.Hackathon.Processador.Infrastructure.csproj" />
+  <Project Path="tests/processador/IntegrationTests/Fiap.TechChallenge.Hackathon.Processador.IntegrationTests.csproj" />
+  <Project Path="tests/processador/UnitTests/Fiap.TechChallenge.Hackathon.Processador.UnitTests.csproj" />
+</Solution>
